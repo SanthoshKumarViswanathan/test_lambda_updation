@@ -24,4 +24,6 @@ jobs:
         run: |
           cd lambda/TestSSL
           zip -r TestSSL.zip .
-          aws lambda update-function-code --function-name Test_SSL_1 --zip-file fileb://TestSSL.zip
+          aws lambda update-function-code \
+            --function-name Test_SSL_1 \
+            --zip-file fileb://TestSSL.zip
