@@ -10,7 +10,7 @@ export const handler = async (event) => {
 
   const response = {
     statusCode: 200,
-    body: JSON.stringify(data)
+    body: data
   };
   return response;
 };
