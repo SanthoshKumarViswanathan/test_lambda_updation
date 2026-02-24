@@ -5,7 +5,7 @@ export const handler = async (event) => {
 
   let data = {
     env: event.stageVariables.env,
-    data: JSON.parse(event.body)
+    data: event.body
   }
 
   const response = {
