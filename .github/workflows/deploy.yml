@@ -4,10 +4,14 @@ on:
   push:
     branches:
       - main
+      - dev
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+
+    env:
+      FUNCTION_NAME: Test_For_Automate_Lambda
 
     steps:
       - name: Checkout code
@@ -20,10 +24,40 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ secrets.AWS_REGION }}
 
-      - name: Zip TestSSL Lambda
+      - name: Set Alias Based on Branch
         run: |
-          cd lambda/TestSSL
-          zip -r TestSSL.zip .
+          if [[ "${GITHUB_REF##*/}" == "main" ]]; then
+            echo "ALIAS_NAME=prod" >> $GITHUB_ENV
+          elif [[ "${GITHUB_REF##*/}" == "dev" ]]; then
+            echo "ALIAS_NAME=dev" >> $GITHUB_ENV
+          fi
+
+      - name: Zip and Deploy Lambda
+        run: |
+          cd lambda/Test_For_Automate_Lambda
+          zip -r function.zip .
+
+          echo "Updating function code..."
           aws lambda update-function-code \
-            --function-name Test_SSL_1 \
-            --zip-file fileb://TestSSL.zip
+            --function-name $FUNCTION_NAME \
+            --zip-file fileb://function.zip
+
+          echo "Waiting for update..."
+          aws lambda wait function-updated \
+            --function-name $FUNCTION_NAME
+
+          echo "Publishing new version..."
+          VERSION=$(aws lambda publish-version \
+            --function-name $FUNCTION_NAME \
+            --query 'Version' \
+            --output text)
+
+          echo "New version: $VERSION"
+
+          echo "Updating alias $ALIAS_NAME..."
+          aws lambda update-alias \
+            --function-name $FUNCTION_NAME \
+            --name $ALIAS_NAME \
+            --function-version $VERSION
+
+          echo "Deployment complete."
